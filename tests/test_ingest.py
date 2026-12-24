@@ -1,9 +1,25 @@
 import chromadb
 import fitz
+import nltk.data
 import pytest
 from llama_index.core.embeddings import MockEmbedding
 
 from phase1 import ingest
+from phase1.config import get_sentence_splitter, split_sentences
+
+
+def test_sentence_splitter_does_not_require_nltk_corpora(monkeypatch):
+    def missing_nltk_data(*args, **kwargs):
+        raise LookupError("NLTK data is unavailable")
+
+    monkeypatch.setattr(nltk.data, "find", missing_nltk_data)
+    splitter = get_sentence_splitter(chunk_size=100, chunk_overlap=10)
+
+    assert split_sentences("First sentence. Second sentence!") == [
+        "First sentence.",
+        "Second sentence!",
+    ]
+    assert splitter.split_text("First sentence. Second sentence!")
 
 
 def test_ensure_starter_index_builds_missing_index_once(tmp_path, monkeypatch):

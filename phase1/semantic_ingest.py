@@ -2,14 +2,14 @@ import sys, os
 sys.path.append(os.path.dirname(__file__))
 
 from llama_index.core import VectorStoreIndex, Document
-from llama_index.core.node_parser import SemanticSplitterNodeParser, SentenceSplitter
+from llama_index.core.node_parser import SemanticSplitterNodeParser
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core import StorageContext
 from llama_index.core import Settings
 from llama_index.core.schema import TextNode
 import chromadb
 import fitz
-from config import CHROMA_DIR, get_embed_model
+from config import CHROMA_DIR, get_embed_model, get_sentence_splitter, split_sentences
 
 SEMANTIC_COLLECTION = "rag_docs_semantic"
 MIN_CHUNK_WORDS = 30
@@ -52,7 +52,7 @@ def filter_chunks(nodes):
 
         # Split oversized chunks further
         if word_count > MAX_CHUNK_WORDS:
-            splitter = SentenceSplitter(chunk_size=300, chunk_overlap=50)
+            splitter = get_sentence_splitter(chunk_size=300, chunk_overlap=50)
             sub_nodes = splitter.get_nodes_from_documents(
                 [Document(text=node.get_content(), metadata=node.metadata)]
             )
@@ -74,7 +74,8 @@ def build_semantic_index(docs_dir: str):
     splitter = SemanticSplitterNodeParser(
         buffer_size=2,
         breakpoint_percentile_threshold=90,
-        embed_model=embed_model
+        embed_model=embed_model,
+        sentence_splitter=split_sentences,
     )
 
     print("Splitting into semantic chunks...")

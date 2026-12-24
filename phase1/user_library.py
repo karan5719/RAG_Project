@@ -15,24 +15,21 @@ import fitz
 from docx import Document as WordDocument
 from docx.opc.exceptions import PackageNotFoundError
 from llama_index.core import Document, Settings, StorageContext, VectorStoreIndex
-from llama_index.core.node_parser import SentenceSplitter
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
 if __package__:
     from .config import (
         CHROMA_DIR,
-        CHUNK_OVERLAP,
-        CHUNK_SIZE,
         ROOT_DIR,
         get_embed_model,
+        get_sentence_splitter,
     )
 else:
     from config import (
         CHROMA_DIR,
-        CHUNK_OVERLAP,
-        CHUNK_SIZE,
         ROOT_DIR,
         get_embed_model,
+        get_sentence_splitter,
     )
 
 USER_DATA_DIR = Path(os.getenv("RAGX_DATA_DIR", os.path.join(ROOT_DIR, "user_data")))
@@ -261,10 +258,7 @@ def add_user_document(
 
     document_id = uuid.uuid4().hex
     parsed_documents = parse_uploaded_file(safe_name, content, document_id)
-    splitter = SentenceSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP,
-    )
+    splitter = get_sentence_splitter()
     nodes = splitter.get_nodes_from_documents(parsed_documents)
     if not nodes:
         raise DocumentUploadError(f"No searchable chunks could be made from {safe_name}.")

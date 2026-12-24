@@ -5,13 +5,17 @@ from threading import Lock
 sys.path.append(os.path.dirname(__file__))
 
 from llama_index.core import VectorStoreIndex, Document
-from llama_index.core.node_parser import SentenceSplitter
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core import StorageContext
 from llama_index.core import Settings
 import chromadb
 import fitz
-from config import CHUNK_SIZE, CHUNK_OVERLAP, CHROMA_DIR, CHROMA_COLLECTION, get_embed_model
+from config import (
+    CHROMA_DIR,
+    CHROMA_COLLECTION,
+    get_embed_model,
+    get_sentence_splitter,
+)
 
 _STARTER_INDEX_LOCK = Lock()
 
@@ -39,10 +43,7 @@ def build_index(docs_dir: str, chroma_dir: str = CHROMA_DIR):
 
     Settings.embed_model = get_embed_model()
 
-    splitter = SentenceSplitter(
-        chunk_size=CHUNK_SIZE,
-        chunk_overlap=CHUNK_OVERLAP
-    )
+    splitter = get_sentence_splitter()
 
     # clear old bad data first
     chroma_client = chromadb.PersistentClient(path=chroma_dir)

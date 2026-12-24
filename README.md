@@ -100,7 +100,8 @@ it does not replace the uploaded-file collection.
 
 If a deployment starts without a prebuilt starter index, RAGX builds it from
 the PDFs in `docs/` on the first question. The first query can take longer
-while the collection is created.
+while the collection is created. Sentence-aware chunking uses a local
+tokenizer and does not require downloading NLTK corpus data.
 
 ## Pipeline phases
 

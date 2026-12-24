@@ -1,9 +1,11 @@
 import os
+import re
 from functools import lru_cache
 
 from dotenv import load_dotenv
 from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 from llama_index.llms.groq import Groq
+from llama_index.core.node_parser import SentenceSplitter
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
@@ -17,6 +19,26 @@ CHUNK_OVERLAP = 100
 TOP_K = 5
 CHROMA_DIR = os.path.join(ROOT_DIR, "chroma_db")
 CHROMA_COLLECTION = "rag_docs_semantic"
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
+
+
+def split_sentences(text: str) -> list[str]:
+    return [
+        sentence.strip()
+        for sentence in _SENTENCE_BOUNDARY.split(text.strip())
+        if sentence.strip()
+    ]
+
+
+def get_sentence_splitter(
+    chunk_size: int = CHUNK_SIZE,
+    chunk_overlap: int = CHUNK_OVERLAP,
+) -> SentenceSplitter:
+    return SentenceSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        chunking_tokenizer_fn=split_sentences,
+    )
 
 
 def get_llm():
