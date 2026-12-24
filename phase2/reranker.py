@@ -11,8 +11,17 @@ def get_model():
     return _model
 
 def rerank(query: str, nodes: list, top_k: int = 5):
+    if not nodes:
+        return []
+
     model = get_model()
-    pairs = [[query, node.get_content()] for node in nodes]
+    pairs = []
+    for node in nodes:
+        section = node.metadata.get("section_heading")
+        passage = node.get_content()
+        if section and section != node.metadata.get("file_name"):
+            passage = f"{section}\n{passage}"
+        pairs.append([query, passage])
     scores = model.predict(pairs)
     ranked = sorted(zip(scores, nodes), key=lambda x: x[0], reverse=True)
     print(f"Re-ranked {len(nodes)} chunks → keeping top {top_k}")

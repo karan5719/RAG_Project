@@ -5,16 +5,12 @@ sys.path.append(os.path.dirname(__file__))
 from llama_index.core import VectorStoreIndex
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core import StorageContext
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.ollama import Ollama
 from llama_index.core import Settings
 import chromadb
-from config import (EMBED_MODEL, LLM_MODEL, OLLAMA_URL,
-                    TOP_K, CHROMA_DIR, CHROMA_COLLECTION)
+from config import TOP_K, CHROMA_DIR, CHROMA_COLLECTION, get_embed_model
 
 def load_index():
-    Settings.llm = Ollama(model=LLM_MODEL, base_url=OLLAMA_URL)
-    Settings.embed_model = HuggingFaceEmbedding(model_name=EMBED_MODEL)
+    Settings.embed_model = get_embed_model()
 
     chroma_client = chromadb.PersistentClient(path=CHROMA_DIR)
     chroma_collection = chroma_client.get_or_create_collection(CHROMA_COLLECTION)

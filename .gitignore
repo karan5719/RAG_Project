@@ -27,6 +27,8 @@ wheels/
 .venv/
 .env
 .env.local
+.streamlit/secrets.toml
+user_data/
 
 # ChromaDB (large database files)
 chroma_db/

@@ -5,13 +5,11 @@ from llama_index.core import VectorStoreIndex, Document
 from llama_index.core.node_parser import SemanticSplitterNodeParser, SentenceSplitter
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core import StorageContext
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.ollama import Ollama
 from llama_index.core import Settings
 from llama_index.core.schema import TextNode
 import chromadb
 import fitz
-from config import (EMBED_MODEL, LLM_MODEL, OLLAMA_URL, CHROMA_DIR)
+from config import CHROMA_DIR, get_embed_model
 
 SEMANTIC_COLLECTION = "rag_docs_semantic"
 MIN_CHUNK_WORDS = 30
@@ -69,8 +67,7 @@ def build_semantic_index(docs_dir: str):
     documents = load_pdf_with_pymupdf(docs_dir)
     print(f"Loaded {len(documents)} document(s)")
 
-    embed_model = HuggingFaceEmbedding(model_name=EMBED_MODEL)
-    Settings.llm = Ollama(model=LLM_MODEL, base_url=OLLAMA_URL)
+    embed_model = get_embed_model()
     Settings.embed_model = embed_model
 
     # Tuned semantic splitter

@@ -1,423 +1,310 @@
-# 🎯 RAG Project: Retrieval-Augmented Generation System
+# RAGX
 
-A production-ready **Retrieval-Augmented Generation (RAG)** system with hybrid retrieval, cross-encoder reranking, and citation enforcement. Built with **Llama 3.2**, **ChromaDB**, and **HuggingFace embeddings**.
+RAGX is a local document question-answering app built with Streamlit. Add your
+own files, ask questions across them, and inspect the excerpts cited in each
+answer.
 
----
+## Features
 
-## 📊 System Overview
+- Upload PDF, Markdown (`.md` or `.markdown`), TXT, and DOCX files.
+- Search uploaded files together with the optional starter collection.
+- Combine BM25 keyword search and Chroma vector search with reciprocal-rank
+  fusion, then rerank results with a MiniLM cross-encoder.
+- Generate answers with Groq and BGE embeddings; check citation references
+  before displaying an answer.
+- Review source excerpts and page or section labels, manage uploaded files,
+  and revisit local chat history.
+- View retrieval, reranking, and total response time.
 
-```
-Documents (PDFs) 
-    ↓
-Phase 1: Ingestion & Indexing (ChromaDB)
-    ↓
-Phase 2: Hybrid Retrieval + Reranking
-    └─→ BM25 (keyword search)
-    └─→ Vector similarity (dense embeddings)
-    └─→ Cross-encoder reranking
-    └─→ Citation verification
-    ↓
-Phase 3: Evaluation & QA Testing
-```
+## Important: local, shared workspace
 
----
+RAGX has no sign-in or user separation. Everyone who can access the app shares
+the same uploaded documents and chat history. Run it on your own machine using
+`127.0.0.1`; do not expose it to a network or the public internet without
+adding authentication and access controls.
 
-## ✨ Features
+Uploaded document excerpts used to answer a question are sent to Groq for
+generation. Configure your own API key and do not upload material you are not
+authorized to send to that service.
 
-✅ **Hybrid Retrieval**
-- Combines BM25 (sparse) + Vector similarity (dense) search
-- Reciprocal Rank Fusion (RRF) for optimal ranking
+## Requirements
 
-✅ **Advanced Reranking**
-- Cross-encoder model (`ms-marco-MiniLM-L-6-v2`) for relevance scoring
-- Improves precision over simple similarity metrics
+- Python and the packages listed in `requirements.txt`
+- A Groq API key
+- Internet access on first run to download the embedding and reranking models
 
-✅ **Hallucination Prevention**
-- Citation support verification before answering
-- Configurable overlap thresholds
-- Declines low-confidence queries
+Use the same Python installation for installing dependencies and running
+Streamlit. For example:
 
-✅ **Production-Ready Interface**
-- Streamlit web app with real-time chat
-- Latency breakdown and chunk visualization
-- Session state and chat history management
-
-✅ **Comprehensive Evaluation**
-- 28 curated Q&A pairs for testing
-- Word-overlap and semantic similarity metrics
-- Faithfulness and context recall scoring
-
-✅ **Enterprise Monitoring**
-- Langfuse integration for LLM observability
-- Full tracing of retrieval pipeline
-- Docker-based observability stack
-
----
-
-## 📦 Repository Structure
-
-```
-RAG_Project/
-├── phase1/                 # Document Ingestion & Indexing
-│   ├── config.py          # Configuration (embeddings, LLM, paths)
-│   ├── ingest.py          # PDF ingestion and ChromaDB indexing
-│   ├── retrieval.py       # Vector store utilities
-│   └── semantic_ingest.py # Semantic document processing
-│
-├── phase2/                # Hybrid Retrieval & Reranking
-│   ├── hybrid_retriever.py # BM25 + Vector RRF implementation
-│   ├── reranker.py        # Cross-encoder reranking
-│   ├── citation_check.py  # Citation verification
-│   └── pipeline.py        # Full RAG pipeline
-│
-├── phase3/                # Evaluation & Testing
-│   ├── qa_dataset.py      # 28 Q&A pairs for evaluation
-│   ├── evaluate.py        # Word-overlap evaluation
-│   └── semantic_evaluate.py # Semantic similarity evaluation
-│
-├── monitoring/            # Observability Stack
-│   ├── tracer.py          # Langfuse integration
-│   └── docker-compose.yml # Full monitoring stack
-│
-├── docs/                  # Document storage
-│   ├── GenAI.pdf
-│   ├── deep_learning.pdf
-│   ├── genai-principles.pdf
-│   └── lee_2025_ai_critical_thinking_survey.pdf
-│
-├── app.py                 # Streamlit production app
-├── requirements.txt       # Python dependencies
-├── .gitignore            # Git ignore rules
-└── README.md             # This file
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Python 3.9+
-- Ollama (for running Llama 3.2 locally)
-- Docker (optional, for monitoring stack)
-
-### 1. Clone Repository
 ```bash
-git clone https://github.com/karan5719/RAG_Project.git
-cd RAG_Project
+python -m pip install -r requirements.txt
 ```
 
-### 2. Install Dependencies
+Create a `.env` file in the repository root containing your key:
+
+```dotenv
+GROQ_API_KEY=your-groq-api-key
+```
+
+Alternatively, set `GROQ_API_KEY` in the environment before starting the app.
+Do not commit `.env`; it is ignored by Git.
+
+## Run the app
+
+From the repository root:
+
 ```bash
-pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-### 3. Download & Run Ollama
-```bash
-# Install Ollama from https://ollama.ai
-# Pull Llama 3.2
-ollama pull llama3.2
+Open [http://localhost:8501](http://localhost:8501). No sign-in is required.
 
-# Start Ollama server (runs on http://localhost:11434)
-ollama serve
-```
+## Use your documents
 
-### 4. Build Index (One-time)
+1. Use the sidebar uploader to select one or more PDF, Markdown, TXT, or DOCX
+   files.
+2. Select **Add to library** and wait for each file to show **Ready**.
+3. Ask a specific question in the chat. Answers include citations to retrieved
+   excerpts; open the source panel to inspect them.
+4. Remove a file from the sidebar when it is no longer needed.
+
+Uploaded PDF citations include page numbers. Markdown and DOCX citations
+include section headings when available. The optional starter-PDF ingestion
+currently does not preserve page numbers. Scanned PDFs without an embedded
+text layer may not produce searchable text; OCR is not currently included.
+
+If a generated answer does not contain valid source references, RAGX retries
+generation once with citation-specific instructions. If the retrieved
+excerpts still do not support an answer, the app declines rather than
+presenting an uncited response.
+
+## Optional starter documents
+
+The PDFs in `docs/` can be indexed as a shared starter collection. This is
+optional; uploaded files can be used without building it.
+
+From the repository root, run:
+
 ```bash
 cd phase1
 python ingest.py
+cd ..
 ```
 
-This will:
-- Load all PDFs from `docs/` folder
-- Create embeddings using HuggingFace (`BAAI/bge-base-en-v1.5`)
-- Store in ChromaDB at `chroma_db/`
+This rebuilds the starter collection in `chroma_db/` using
+`BAAI/bge-base-en-v1.5`. Rebuilding replaces the existing starter collection;
+it does not replace the uploaded-file collection.
 
-### 5. Run Interactive App
+## Pipeline phases
+
+The repository separates document preparation, question answering, and
+evaluation. The Streamlit app uses Phases 1 and 2; Phase 3 is run separately.
+
+### Phase 1: prepare and index documents
+
+**Purpose:** turn source files into searchable chunks and persist their
+embeddings.
+
+There are two ingestion paths:
+
+1. **Starter PDFs:** `phase1/ingest.py` reads PDFs from `docs/` with PyMuPDF,
+   combines each PDF's extracted text, splits it into overlapping chunks,
+   embeds the chunks with `BAAI/bge-base-en-v1.5`, and stores them in the
+   `rag_docs_semantic` Chroma collection. Run the standard ingestion from the
+   repository root:
+
+   ```bash
+   cd phase1
+   python ingest.py
+   cd ..
+   ```
+
+   This path does not preserve page numbers.
+2. **Uploaded files:** the Streamlit app calls `phase1/user_library.py`.
+   PDFs are parsed page-by-page; Markdown and DOCX sections retain headings;
+   TXT files are read as UTF-8. The content is chunked, embedded, and stored
+   in the local workspace's own Chroma collection. The original file and
+   document manifest are stored under `user_data/`. A document becomes
+   searchable after indexing finishes and its status is **Ready**.
+
+Both paths use the chunk-size and overlap settings in `phase1/config.py`.
+`phase1/semantic_ingest.py` is an alternative, experimental semantic-splitting
+path for the starter PDFs. It writes to the same starter collection, replacing
+that collection when run; use it only when you intend to rebuild the starter
+index with semantic chunk boundaries. Run it from `phase1/` with
+`python semantic_ingest.py`.
+
+**Output:** persistent Chroma collections in `chroma_db/`, plus uploaded
+originals and a manifest in `user_data/`.
+
+### Phase 2: retrieve, rank, and answer
+
+**Purpose:** find relevant passages for a question, select the best evidence,
+and produce a cited answer.
+
+For each chat question, `app.py` runs the following pipeline:
+
+1. **Search collections:** query the starter collection and, when present,
+   the local workspace collection. Each search combines dense vector search
+   with BM25 keyword search.
+2. **Fuse rankings:** combine the independent rankings with reciprocal-rank
+   fusion in `phase2/hybrid_retriever.py`.
+3. **Rerank candidates:** score candidate passages with the
+   `cross-encoder/ms-marco-MiniLM-L-6-v2` model in `phase2/reranker.py`.
+   Uploaded section headings are included to help match short questions to
+   the right section.
+4. **Check evidence:** `phase2/citation_check.py` compares the question with
+   the retrieved text and available section heading. If evidence is too weak,
+   RAGX declines before generating an answer.
+5. **Generate and validate:** `phase2/generation.py` sends the question and
+   selected excerpts to the configured Groq model. The prompt requests
+   numbered citations. The app checks that the response contains valid
+   references to retrieved excerpts and retries once if citation validation
+   fails.
+6. **Show the result:** display the answer, source excerpts, page or section
+   labels, and retrieval/reranking/total latency. Conversation messages and
+   answer metadata are saved locally.
+
+The command-line `phase2/pipeline.py` runs the same retrieval, reranking, and
+citation-aware answer flow against the starter collection. The Streamlit app
+additionally searches uploaded documents.
+
+To run the interactive pipeline from the repository root:
+
 ```bash
-streamlit run app.py
+python phase2/pipeline.py
 ```
 
-Open browser → `http://localhost:8501`
+For the document-upload interface, run the Streamlit command in [Run the app](#run-the-app).
 
----
+### Phase 3: evaluate retrieval
 
-## ⚙️ Configuration
+**Purpose:** compare retrieved context with a fixed set of question/reference
+answer pairs. The scripts in `phase3/` need a built starter index and run
+separately from the app.
 
-Edit `phase1/config.py` to customize:
+- `phase3/qa_dataset.py` contains the evaluation questions and reference
+  answers.
+- `phase3/evaluate.py` reports a word-overlap faithfulness proxy.
+- `phase3/semantic_evaluate.py` compares reference answers and retrieved
+  contexts with BGE embedding cosine similarity.
 
-```python
-EMBED_MODEL = "BAAI/bge-base-en-v1.5"  # HuggingFace embedding model
-LLM_MODEL = "llama3.2"                  # Ollama model
-OLLAMA_URL = "http://localhost:11434"  # Ollama server URL
-CHUNK_SIZE = 600                        # Document chunk size
-CHUNK_OVERLAP = 100                     # Overlap between chunks
-CHROMA_DIR = "./chroma_db"              # Vector store location
-TOP_K = 5                               # Default retrieval k
-```
+These scripts evaluate retrieval against references; they do not call Groq to
+generate answers or verify the truth of generated responses. Treat the scores
+as experimental diagnostics, not production quality guarantees.
 
----
+Run either evaluation from the repository root after building the starter
+index:
 
-## 📊 Evaluation Results
-
-**Test Configuration:** 28 Q&A pairs covering GenAI, LLMs, and deep learning
-
-### Semantic Evaluation (Recommended)
-```
-Total Questions       : 28
-Pass Rate            : 100% ✅
-Avg Faithfulness     : 0.7486 (74.9%)
-Avg Context Recall   : 0.7486 (74.9%)
-```
-
-### Top Performing Questions
-- Q11: Contrastive learning (0.8596)
-- Q1: Generative AI definition (0.8341)
-- Q16: Neural network components (0.8313)
-
-### Documents Indexed
-- GenAI.pdf (45 pages)
-- deep_learning.pdf (20 pages)
-- lee_2025_ai_critical_thinking_survey.pdf (23 pages)
-- genai-principles.pdf (12 pages)
-- **Total chunks indexed: 194**
-
----
-
-## 🧪 Testing & Evaluation
-
-### Run Full Evaluation
 ```bash
-cd phase3
-python semantic_evaluate.py  # Recommended - semantic similarity
-# or
-python evaluate.py           # Alternative - word overlap
+python phase3/evaluate.py
+python phase3/semantic_evaluate.py
 ```
 
-### Test Specific Queries
+Run the scripts separately; the semantic evaluation loads the BGE model.
+
+### Optional monitoring
+
+`monitoring/tracer.py` is a separate Langfuse tracing prototype for retrieval,
+reranking, and evidence checks. It is not called by the Streamlit app and
+requires its own Langfuse setup. It records query and retrieved-chunk previews
+to the configured Langfuse service, so use it only with data you are permitted
+to send there.
+
+## Storage
+
+RAGX stores local data in:
+
+- `user_data/` — uploaded originals, the document manifest, and SQLite chat
+  history.
+- `chroma_db/` — vector collections for the starter documents and uploads.
+
+These directories are ignored by Git. Back them up securely if you need to
+keep the data. Removing an uploaded file deletes its original and indexed
+chunks; its prior conversation messages remain in chat history.
+
+## Configuration
+
+Default model and indexing settings are in `phase1/config.py`:
+
+| Setting | Default |
+| --- | --- |
+| Groq model | `openai/gpt-oss-120b` |
+| Embedding model | `BAAI/bge-base-en-v1.5` |
+| Chunk size | 600 |
+| Chunk overlap | 100 |
+| Default sources per answer | 5 |
+
+The Groq API key is read from `GROQ_API_KEY`. Do not put API keys in Python
+source files or commit them to the repository.
+
+## Project layout
+
+```text
+app.py                         Streamlit UI and chat workflow
+phase1/
+  config.py                    Models, paths, and chunk settings
+  ingest.py                    Build the starter PDF collection
+  retrieval.py                 Vector retrieval helpers
+  semantic_ingest.py           Semantic ingestion utilities
+  user_library.py              Upload parsing, local storage, and chat history
+phase2/
+  hybrid_retriever.py          BM25 + vector retrieval and rank fusion
+  reranker.py                  MiniLM cross-encoder reranking
+  citation_check.py            Retrieval support and answer citation checks
+  generation.py                Groq answer generation and citation retry
+  pipeline.py                  Command-line starter-index pipeline
+phase3/                         Prototype evaluation scripts and QA data
+monitoring/                     Optional Langfuse/Docker prototype
+docs/                           Starter PDFs
+tests/                          Focused application tests
+requirements.txt                Python dependencies
+```
+
+## Tests
+
+Install `pytest` if it is not already available, then run the tests from the
+repository root:
+
 ```bash
-cd phase2
-python pipeline.py
-# Enter query when prompted
+python -m pip install pytest
+python -m pytest -q
 ```
 
-### Interactive Testing
-Use the Streamlit app (`streamlit run app.py`) for hands-on queries.
+The scripts in `phase3/` are experimental evaluation utilities and require a
+built starter index. Their reported scores should not be treated as production
+quality guarantees.
 
----
+## Troubleshooting
 
-## 📡 Production Monitoring
+**`ModuleNotFoundError: streamlit`**
 
-### Setup Langfuse Stack
+Install and run Streamlit with the same interpreter:
+
 ```bash
-cd monitoring
-docker-compose up -d
+python -m pip install -r requirements.txt
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-Services available:
-- **Langfuse Dashboard:** http://localhost:3000
-- **PostgreSQL:** localhost:5432
-- **MinIO:** http://localhost:9090
+**`GROQ_API_KEY is not set`**
 
-### Run Traced Pipeline
-```bash
-cd monitoring
-python tracer.py
-```
+Check that the key is in the repository-root `.env` file or exported in the
+environment used to start Streamlit. Restart the app after changing it.
 
-This logs all retrieval, reranking, and citation check operations to Langfuse.
+**A document is not searchable**
 
----
+Check that its status is **Ready**, that the file contains extractable text,
+and that you are asking about a topic in the document. Scanned PDFs need OCR,
+which is not currently supported.
 
-## 🔧 How It Works
+**ChromaDB reports a compatibility or migration error**
 
-### Phase 1: Ingestion
-1. Load PDFs using PyMuPDF
-2. Split into chunks (600 tokens, 100 token overlap)
-3. Generate embeddings with HuggingFace model
-4. Store in ChromaDB with metadata
+The project requires `chromadb>=1.5.9`. Back up `chroma_db/` before attempting
+database repair or rebuilding an index; deleting that directory removes the
+local vector data.
 
-### Phase 2: Retrieval & Ranking
-1. **Hybrid Retrieval:**
-   - BM25 search on raw documents
-   - Vector similarity search on embeddings
-   - Combine with Reciprocal Rank Fusion (RRF)
+## Optional monitoring
 
-2. **Reranking:**
-   - Score top candidates with cross-encoder
-   - Select top-k by relevance
-
-3. **Citation Check:**
-   - Verify retrieved chunks contain query keywords
-   - Skip answer if overlap < 30%
-
-### Phase 3: Evaluation
-- Compare retrieved content with ground truth
-- Measure semantic similarity using embeddings
-- Report faithfulness and recall metrics
-
----
-
-## 📈 Key Metrics Explained
-
-| Metric | Definition | Target |
-|--------|-----------|--------|
-| **Faithfulness** | Cosine similarity between answer and retrieved context | > 0.70 |
-| **Context Recall** | How well context covers ground truth | > 0.70 |
-| **Pass Rate** | Percentage of queries meeting citation threshold | 100% |
-| **Avg Latency** | Time for retrieval + reranking + citation check | < 5s |
-
----
-
-## 🛠️ Customization
-
-### Add New Documents
-```bash
-# Place PDFs in docs/ folder
-cp /path/to/document.pdf docs/
-
-# Rebuild index
-cd phase1
-python ingest.py
-```
-
-### Adjust Citation Threshold
-In `phase2/citation_check.py`:
-```python
-SUPPORT_THRESHOLD = 0.3  # Change this (0.0-1.0)
-```
-
-### Change Embedding Model
-In `phase1/config.py`:
-```python
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-```
-
-### Switch to OpenAI
-Replace Ollama in `phase1/config.py`:
-```python
-from llama_index.llms.openai import OpenAI
-LLM = OpenAI(api_key="sk-...", model="gpt-4")
-```
-
----
-
-## 📝 API Reference
-
-### Hybrid Retrieval
-```python
-from phase2.hybrid_retriever import hybrid_retrieve
-
-candidates = hybrid_retrieve(
-    query="What is generative AI?",
-    top_k=10
-)
-```
-
-### Reranking
-```python
-from phase2.reranker import rerank
-
-reranked = rerank(
-    query="What is generative AI?",
-    nodes=candidates,
-    top_k=5
-)
-```
-
-### Citation Check
-```python
-from phase2.citation_check import check_citation_support
-
-supported, message = check_citation_support(query, reranked)
-```
-
----
-
-## 🐛 Troubleshooting
-
-### "ModuleNotFoundError: llama_index"
-```bash
-pip install -r requirements.txt
-```
-
-### "Connection refused" (Ollama)
-```bash
-# Make sure Ollama is running
-ollama serve
-# In another terminal, verify
-curl http://localhost:11434
-```
-
-### "ChromaDB corrupted"
-```bash
-# Remove corrupted database
-rm -rf chroma_db/
-
-# Rebuild
-cd phase1
-python ingest.py
-```
-
-### Slow queries
-- Increase CHUNK_SIZE in config for fewer chunks
-- Use GPU-enabled ChromaDB
-- Reduce top_k parameter
-
----
-
-## 📚 Dependencies
-
-| Category | Package | Version |
-|----------|---------|---------|
-| **LLM & Embeddings** | llama-index, Ollama, HuggingFace | Latest |
-| **Vector DB** | ChromaDB | 0.3+ |
-| **Retrieval** | rank-bm25, sentence-transformers | Latest |
-| **Frontend** | Streamlit | 1.28+ |
-| **Monitoring** | Langfuse | Latest |
-
-Full list: See `requirements.txt`
-
----
-
-## 🎓 Learning Resources
-
-- [LlamaIndex Documentation](https://docs.llamaindex.ai/)
-- [ChromaDB Docs](https://docs.trychroma.com/)
-- [Sentence Transformers](https://www.sbert.net/)
-- [Langfuse Observability](https://langfuse.com/)
-
----
-
-## 📄 License
-
-This project is provided as-is for educational and research purposes.
-
----
-
-## 👨‍💻 Author
-
-**Himanshu Kumar**  
-GitHub: [@karan5719](https://github.com/karan5719)
-
----
-
-## 🤝 Contributing
-
-Pull requests welcome! Please ensure:
-1. Code follows PEP 8 style guide
-2. Add docstrings to new functions
-3. Update README for major changes
-
----
-
-## 📞 Support
-
-For issues, questions, or suggestions:
-- Open a GitHub issue
-- Run diagnostics with `git log` to see commit history
-- Check evaluation reports for system health
-
----
-
-**Last Updated:** April 2, 2026  
-**Status:** Production Ready ✅
+The `monitoring/` directory contains a separate Langfuse/Docker prototype. It
+is not required to run the Streamlit app. See its files for the additional
+services and environment configuration it needs.

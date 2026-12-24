@@ -6,13 +6,10 @@ from llama_index.core import VectorStoreIndex, Document
 from llama_index.core.node_parser import SentenceSplitter
 from llama_index.vector_stores.chroma import ChromaVectorStore
 from llama_index.core import StorageContext
-from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-from llama_index.llms.ollama import Ollama
 from llama_index.core import Settings
 import chromadb
 import fitz
-from config import (EMBED_MODEL, LLM_MODEL, OLLAMA_URL,
-                    CHUNK_SIZE, CHUNK_OVERLAP, CHROMA_DIR, CHROMA_COLLECTION)
+from config import CHUNK_SIZE, CHUNK_OVERLAP, CHROMA_DIR, CHROMA_COLLECTION, get_embed_model
 
 def load_pdf_with_pymupdf(docs_dir: str):
     documents = []
@@ -35,8 +32,7 @@ def build_index(docs_dir: str):
     documents = load_pdf_with_pymupdf(docs_dir)
     print(f"Loaded {len(documents)} document(s)")
 
-    Settings.llm = Ollama(model=LLM_MODEL, base_url=OLLAMA_URL)
-    Settings.embed_model = HuggingFaceEmbedding(model_name=EMBED_MODEL)
+    Settings.embed_model = get_embed_model()
 
     splitter = SentenceSplitter(
         chunk_size=CHUNK_SIZE,
