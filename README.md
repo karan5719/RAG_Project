@@ -49,6 +49,9 @@ GROQ_API_KEY=your-groq-api-key
 Alternatively, set `GROQ_API_KEY` in the environment before starting the app.
 Do not commit `.env`; it is ignored by Git.
 
+For Streamlit Community Cloud, add `GROQ_API_KEY` in the app's **Settings >
+Secrets**. Keep the key out of the repository.
+
 ## Run the app
 
 From the repository root:
@@ -94,6 +97,10 @@ cd ..
 This rebuilds the starter collection in `chroma_db/` using
 `BAAI/bge-base-en-v1.5`. Rebuilding replaces the existing starter collection;
 it does not replace the uploaded-file collection.
+
+If a deployment starts without a prebuilt starter index, RAGX builds it from
+the PDFs in `docs/` on the first question. The first query can take longer
+while the collection is created.
 
 ## Pipeline phases
 

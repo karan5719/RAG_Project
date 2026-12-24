@@ -15,6 +15,7 @@ from generation import generate_cited_answer
 from hybrid_retriever import hybrid_retrieve
 from reranker import rerank
 from phase1.config import CHROMA_COLLECTION
+from phase1.ingest import ensure_starter_index
 from phase1.user_library import (
     DocumentUploadError,
     add_user_document,
@@ -484,6 +485,9 @@ if query:
     with st.chat_message("assistant"):
         with st.status("Searching your library…", expanded=False) as progress:
             total_start = time.time()
+
+            progress.update(label="Preparing the starter document index…")
+            ensure_starter_index(DOCS_DIR)
 
             collection_names = [CHROMA_COLLECTION]
             collection_filters = {}
